@@ -1,0 +1,12 @@
+{
+  "name": "stevenage-street-challenge",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A free map game for testing your knowledge of Stevenage streets.",
+  "scripts": {
+    "update-data": "node scripts/update-map-data.mjs",
+    "check": "node tests/check-project.mjs"
+  },
+  "license": "MIT"
+}
+

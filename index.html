@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f4f7f8">
+  <meta name="description" content="Match real Stevenage roads to their shapes on the map in this free daily geography challenge.">
+  <title>Stevenage Street Challenge</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+  <div id="loading" class="loading-screen" role="status" aria-live="polite">
+    <div class="brand-mark brand-mark--large" aria-hidden="true"><span></span></div>
+    <p>Loading Stevenage…</p>
+  </div>
+
+  <header class="site-header" id="site-header">
+    <a class="brand" href="#" id="brand-home" aria-label="Stevenage Street Challenge home">
+      <span class="brand-mark" aria-hidden="true"><span></span></span>
+      <span><strong>Stevenage</strong><small>Street Challenge</small></span>
+    </a>
+    <nav aria-label="Main navigation">
+      <button class="text-button" data-dialog="how-dialog">How to play</button>
+      <button class="text-button" data-dialog="about-dialog">About</button>
+    </nav>
+  </header>
+
+  <main>
+    <section id="home-screen" class="screen home-screen" aria-labelledby="home-title">
+      <div class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow">A map game made for Stevenage</p>
+          <h1 id="home-title">How well do you know <em>Stevenage?</em></h1>
+          <p class="hero-intro">Match real road names to their shapes on a label-free map. Three rounds. Nine streets. One hometown challenge.</p>
+          <div class="hero-actions">
+            <button id="play-daily" class="button button--primary button--large">
+              <span>Play today’s challenge</span>
+              <small>Same map for everyone · 5 minutes</small>
+            </button>
+            <button id="practice-jump" class="button button--secondary button--large">Practice mode</button>
+          </div>
+          <p class="daily-status" id="daily-status">A fresh daily challenge is waiting.</p>
+        </div>
+
+        <div class="hero-map-card" aria-hidden="true">
+          <svg viewBox="0 0 520 430" role="img">
+            <path class="preview-green" d="M-20 40C80 0 112 94 202 70s130-85 206-30 74 130 132 138v272H-20Z"/>
+            <g class="preview-roads">
+              <path class="major" d="M-30 348C100 300 142 223 235 203s171 10 315-80"/>
+              <path d="M75 10c10 108 70 128 64 214S79 351 96 450"/>
+              <path d="M266-10c-7 89-52 130-25 219s124 112 122 231"/>
+              <path d="M410-20c-41 112 11 141-23 212s-112 87-151 258"/>
+              <path d="M-20 102c112 25 179 4 257 53s154 83 303 72"/>
+              <path d="M-10 272c89-12 137 37 210 58s157-45 330-17"/>
+            </g>
+            <g class="preview-blocks">
+              <path d="M32 125l60-11 19 45-56 25zM151 84l55-10 13 42-47 17zM289 74l76-18 12 50-68 19zM412 89l63-19 17 52-64 22z"/>
+              <path d="M27 217l75-14 7 47-66 16zM158 197l50-8 17 55-59 8zM294 238l59-21 26 49-64 24zM409 206l72-13 10 52-67 10z"/>
+              <path d="M116 341l72-16 15 51-66 17zM242 321l53-16 21 46-55 18zM380 333l68-18 17 47-65 21z"/>
+            </g>
+            <path class="preview-highlight" d="M83 95c28 43 83 39 103 77s-12 79 13 118"/>
+            <g class="preview-pin"><circle cx="188" cy="204" r="25"/><text x="188" y="211">?</text></g>
+          </svg>
+          <div class="map-card-caption"><span class="pulse-dot"></span> Built from real OpenStreetMap data</div>
+        </div>
+      </div>
+
+      <section id="practice-panel" class="practice-panel" aria-labelledby="practice-title">
+        <div>
+          <p class="eyebrow">Play your way</p>
+          <h2 id="practice-title">Practice mode</h2>
+          <p>Choose the streets you want to tackle. Every game draws a fresh set.</p>
+        </div>
+        <fieldset class="difficulty-picker">
+          <legend>Difficulty</legend>
+          <label><input type="radio" name="difficulty" value="easy"><span>Easy<small>Big roads</small></span></label>
+          <label><input type="radio" name="difficulty" value="medium"><span>Medium<small>Local routes</small></span></label>
+          <label><input type="radio" name="difficulty" value="hard"><span>Hard<small>Side streets</small></span></label>
+          <label><input type="radio" name="difficulty" value="mixed" checked><span>Mixed<small>A bit of all</small></span></label>
+        </fieldset>
+        <div class="practice-actions">
+          <label class="toggle"><input id="practice-timer" type="checkbox"><span aria-hidden="true"></span> Five-minute timer</label>
+          <button id="play-practice" class="button button--primary">Start practice</button>
+        </div>
+      </section>
+
+      <section class="home-lower">
+        <article class="stats-card" aria-labelledby="stats-title">
+          <div class="section-heading"><div><p class="eyebrow">This device</p><h2 id="stats-title">Your stats</h2></div><span class="stats-badge" id="games-badge">No games yet</span></div>
+          <div class="stats-grid">
+            <div><strong id="stat-played">0</strong><span>Games played</span></div>
+            <div><strong id="stat-average">—</strong><span>Average score</span></div>
+            <div><strong id="stat-best">—</strong><span>Personal best</span></div>
+            <div><strong id="stat-streak">0</strong><span>Daily streak</span></div>
+          </div>
+        </article>
+        <article class="how-card">
+          <p class="eyebrow">Quick start</p>
+          <h2>Spot it. Match it. Know it.</h2>
+          <ol>
+            <li><span>1</span><p><strong>Study the map</strong>Three roads glow blue each round.</p></li>
+            <li><span>2</span><p><strong>Place the names</strong>Drag, tap or use your keyboard.</p></li>
+            <li><span>3</span><p><strong>Check your score</strong>Green is right. Red shows the answer.</p></li>
+          </ol>
+        </article>
+      </section>
+    </section>
+
+    <section id="game-screen" class="screen game-screen" hidden aria-label="Street challenge game">
+      <header class="game-header">
+        <div class="game-title-block"><span id="game-mode">Daily challenge</span><strong id="game-difficulty">Mixed</strong></div>
+        <div class="round-progress" id="round-progress" aria-label="Round progress"></div>
+        <div class="game-metrics">
+          <div><small>Score</small><strong id="score-display">0 / 9</strong></div>
+          <div id="timer-box"><small>Time</small><strong id="timer-display">05:00</strong></div>
+        </div>
+        <div class="game-tools">
+          <button id="fullscreen-button" class="icon-button" aria-label="Enter full screen" title="Full screen">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg>
+          </button>
+          <button id="restart-button" class="icon-button" aria-label="Restart game" title="Restart">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.34-5.66L4 8.68M4 4v4.68h4.68"/></svg>
+          </button>
+          <button id="exit-button" class="icon-button" aria-label="Leave game" title="Leave game">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="game-layout">
+        <div class="map-wrap">
+          <div id="map" aria-label="Interactive map of Stevenage. Three roads are highlighted without names."></div>
+          <div class="map-hint" id="map-hint"><span aria-hidden="true">↕</span> Drag a street name to a numbered marker</div>
+          <div class="map-key" aria-hidden="true"><span></span> Road to match</div>
+          <div id="round-result" class="round-result" hidden></div>
+        </div>
+
+        <aside class="answer-panel" aria-labelledby="round-title">
+          <div class="answer-heading">
+            <div><p class="eyebrow" id="round-kicker">Round 1 of 3</p><h2 id="round-title">Match the streets</h2></div>
+            <span class="assignment-count" id="assignment-count">0 / 3 placed</span>
+          </div>
+          <p class="answer-help" id="answer-help">Drag each name onto a marker, or select a card and then a marker.</p>
+          <div id="road-cards" class="road-cards" aria-label="Street names"></div>
+          <div class="answer-spacer"></div>
+          <button id="submit-answers" class="button button--primary button--wide" disabled>Place all three names</button>
+          <button id="next-round" class="button button--primary button--wide" hidden>Next round</button>
+        </aside>
+      </div>
+      <div id="announcer" class="sr-only" aria-live="polite"></div>
+    </section>
+
+    <section id="end-screen" class="screen end-screen" hidden aria-labelledby="end-title">
+      <div class="end-card">
+        <div class="end-confetti" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+        <p class="eyebrow" id="end-kicker">Challenge complete</p>
+        <h1 id="end-title">Nicely navigated!</h1>
+        <p id="end-message">You know your way around Stevenage.</p>
+        <div class="score-ring" id="score-ring"><div><strong id="final-score">0</strong><span>out of 9</span></div></div>
+        <div class="end-stats">
+          <div><strong id="final-accuracy">0%</strong><span>Accuracy</span></div>
+          <div><strong id="final-time">0:00</strong><span>Time</span></div>
+          <div><strong id="final-best">0 / 9</strong><span>Personal best</span></div>
+          <div id="final-streak-box"><strong id="final-streak">0</strong><span>Day streak</span></div>
+        </div>
+        <div class="round-summary" id="round-summary" aria-label="Results by round"></div>
+        <div class="end-actions">
+          <button id="share-results" class="button button--primary">Copy results</button>
+          <button id="play-again" class="button button--secondary">Play practice</button>
+          <button id="back-home" class="text-button">Back to home</button>
+        </div>
+        <p id="copy-status" class="copy-status" aria-live="polite"></p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer" id="site-footer">
+    <p>Made for people who love knowing their way around.</p>
+    <p>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, available under the ODbL.</p>
+  </footer>
+
+  <dialog id="how-dialog">
+    <form method="dialog"><button class="dialog-close icon-button" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></form>
+    <p class="eyebrow">How to play</p><h2>Find each street by its shape</h2>
+    <div class="dialog-content">
+      <p>Each game has three rounds. In every round, three real Stevenage roads are highlighted in blue without labels.</p>
+      <ol><li>Drag a street-name card onto the numbered marker beside the road you think it matches.</li><li>You can also tap a card, then tap a marker. Keyboard users can select both with Enter or Space.</li><li>Change an answer at any time before submitting. Tap an assigned marker to remove its answer.</li><li>Submit all three to reveal the correct names. Each correct match earns one point.</li></ol>
+      <p>Pan and zoom the map whenever you need more context. Daily challenges have a five-minute limit; practice games can be untimed.</p>
+    </div>
+  </dialog>
+
+  <dialog id="about-dialog">
+    <form method="dialog"><button class="dialog-close icon-button" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></form>
+    <p class="eyebrow">About the game</p><h2>Stevenage, one street at a time</h2>
+    <div class="dialog-content">
+      <p>Stevenage Street Challenge is a free, recreational geography game. It runs entirely in your browser with no account, advertising or analytics.</p>
+      <p>Scores and preferences stay in this browser’s local storage and are not shared between people or devices.</p>
+      <p>The label-free map is rendered from a bundled extract of genuine OpenStreetMap geometry, including roads, buildings, parks, water and railways. Map data is © OpenStreetMap contributors and available under the <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">Open Database Licence</a>.</p>
+    </div>
+  </dialog>
+
+  <script src="vendor/leaflet/leaflet.js"></script>
+  <script src="assets/app.js" defer></script>
+</body>
+</html>
+
