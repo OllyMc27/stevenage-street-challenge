@@ -1,24 +1,12 @@
-name: Deploy static site to Pages
+name: Check project
 
 on:
   push:
     branches: [main]
   workflow_dispatch:
 
-permissions:
-  contents: read
-  pages: write
-  id-token: write
-
-concurrency:
-  group: pages
-  cancel-in-progress: true
-
 jobs:
-  test-and-deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  check:
     runs-on: ubuntu-latest
     steps:
       - name: Check out source
@@ -29,13 +17,4 @@ jobs:
           node-version: 22
       - name: Check project
         run: node tests/check-project.mjs
-      - name: Configure Pages
-        uses: actions/configure-pages@v5
-      - name: Upload site
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: .
-      - name: Deploy to Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
 
