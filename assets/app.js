@@ -216,6 +216,50 @@
     return [latitude, longitude];
   }
 
+  function spreadOverlappingMarkers(compact) {
+    const originalPoints = state.markers.map(marker => map.latLngToContainerPoint(marker.getLatLng()));
+    const points = originalPoints.map(point => L.point(point.x, point.y));
+    const minimumDistance = compact ? 68 : 60;
+    const margin = compact ? 38 : 42;
+    const size = map.getSize();
+
+    for (let pass = 0; pass < 10; pass += 1) {
+      for (let first = 0; first < points.length; first += 1) {
+        for (let second = first + 1; second < points.length; second += 1) {
+          let dx = points[second].x - points[first].x;
+          let dy = points[second].y - points[first].y;
+          let distance = Math.hypot(dx, dy);
+          if (distance >= minimumDistance) continue;
+          if (distance < .01) {
+            const angle = (first * 2.3 + second * 1.7) * Math.PI / 3;
+            dx = Math.cos(angle);
+            dy = Math.sin(angle);
+            distance = 1;
+          }
+          const shift = (minimumDistance - distance) / 2;
+          points[first].x -= dx / distance * shift;
+          points[first].y -= dy / distance * shift;
+          points[second].x += dx / distance * shift;
+          points[second].y += dy / distance * shift;
+        }
+      }
+      points.forEach(point => {
+        point.x = Math.max(margin, Math.min(size.x - margin, point.x));
+        point.y = Math.max(margin, Math.min(size.y - margin, point.y));
+      });
+    }
+
+    points.forEach((point, slot) => {
+      if (point.distanceTo(originalPoints[slot]) < 2) return;
+      const original = state.markers[slot].getLatLng();
+      const adjusted = map.containerPointToLatLng(point);
+      L.polyline([original, adjusted], {
+        color: "#176b87", weight: 2, opacity: .58, dashArray: "3 5", interactive: false
+      }).addTo(highlightGroup);
+      state.markers[slot].setLatLng(adjusted);
+    });
+  }
+
   function drawRound() {
     highlightGroup.clearLayers();
     markerGroup.clearLayers();
@@ -250,6 +294,7 @@
       maxZoom: compact ? 13.75 : 14.25,
       animate: false
     });
+    spreadOverlappingMarkers(compact);
     updateMarkers();
   }
 

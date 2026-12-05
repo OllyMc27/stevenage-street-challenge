@@ -91,6 +91,16 @@ async function fillRound(page) {
   const touchPage = await touchContext.newPage();
   await waitForApp(touchPage);
   await startPractice(touchPage);
+  const touchTargets = await touchPage.locator(".drop-target").evaluateAll(targets => targets.map(target => {
+    const bounds = target.getBoundingClientRect();
+    return { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 };
+  }));
+  for (let first = 0; first < touchTargets.length; first += 1) {
+    for (let second = first + 1; second < touchTargets.length; second += 1) {
+      assert.ok(Math.hypot(touchTargets[first].x - touchTargets[second].x, touchTargets[first].y - touchTargets[second].y) >= 64,
+        `Touch targets ${first + 1} and ${second + 1} overlap`);
+    }
+  }
   await touchPage.locator(".road-card").first().tap();
   await touchPage.locator('.drop-target[data-slot="0"]').tap();
   assert.equal(await touchPage.locator(".target-answer").count(), 1, "Touch placement failed");
