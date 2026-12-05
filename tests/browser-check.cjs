@@ -6,6 +6,7 @@ const modulePath = process.env.PLAYWRIGHT_MODULE_PATH || "playwright";
 const { chromium } = require(modulePath);
 const browserPath = process.env.BROWSER_PATH;
 const baseUrl = process.env.BASE_URL || "http://127.0.0.1:4173/";
+const baseOrigin = new URL(baseUrl).origin;
 const output = resolve("test-results");
 let runningBrowser;
 
@@ -42,7 +43,7 @@ async function fillRound(page) {
   page.on("console", message => { if (message.type() === "error") issues.push(`console: ${message.text()}`); });
   page.on("pageerror", error => issues.push(`page: ${error.message}`));
   page.on("requestfailed", request => issues.push(`request: ${request.url()} ${request.failure()?.errorText}`));
-  page.on("request", request => { if (!request.url().startsWith(baseUrl)) externalRequests.add(request.url()); });
+  page.on("request", request => { if (new URL(request.url()).origin !== baseOrigin) externalRequests.add(request.url()); });
 
   await waitForApp(page);
   assert.equal(await page.title(), "Stevenage Street Challenge");
