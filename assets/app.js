@@ -3,14 +3,25 @@
 
   const $ = selector => document.querySelector(selector);
   const $$ = selector => [...document.querySelectorAll(selector)];
-  const STORAGE_KEY = "stevenage-street-challenge-v1";
+  const STORAGE_KEY = "stevenage-street-challenge-v2";
   const GAME_SECONDS = 300;
-  const APP_VERSION = "1.0";
+  const APP_VERSION = "2.0";
+  const ROUND_COUNT = 3;
+  const STREETS_PER_ROUND = 5;
+  const TOTAL_STREETS = ROUND_COUNT * STREETS_PER_ROUND;
+  const SLOT_STYLES = [
+    { colour: "#006d8f", soft: "#dff3f8" },
+    { colour: "#b63d59", soft: "#fbe6eb" },
+    { colour: "#7a5200", soft: "#f7edcf" },
+    { colour: "#604db0", soft: "#ebe7fa" },
+    { colour: "#14724f", soft: "#dff3ea" }
+  ];
 
   let mapData;
   let map;
   let contextReady;
   let highlightGroup;
+  let highlightRenderer;
   let markerGroup;
   let state = null;
   let ticker = null;
@@ -126,14 +137,14 @@
       hard: shuffle(mapData.roads.filter(road => road.d === "hard"), random)
     };
     const requested = difficulty === "mixed"
-      ? shuffle(["easy", "easy", "easy", "medium", "medium", "medium", "hard", "hard", "hard"], random)
-      : Array(9).fill(difficulty);
+      ? shuffle(Array.from({ length: TOTAL_STREETS }, (_, index) => ["easy", "medium", "hard"][index % 3]), random)
+      : Array(TOTAL_STREETS).fill(difficulty);
     const used = new Set();
     const rounds = [];
 
-    for (let roundIndex = 0; roundIndex < 3; roundIndex += 1) {
+    for (let roundIndex = 0; roundIndex < ROUND_COUNT; roundIndex += 1) {
       const round = [];
-      for (const level of requested.slice(roundIndex * 3, roundIndex * 3 + 3)) {
+      for (const level of requested.slice(roundIndex * STREETS_PER_ROUND, (roundIndex + 1) * STREETS_PER_ROUND)) {
         let selected = pools[level].find(road => !used.has(road.n) && round.every(other => distanceMeters(roadAnchor(road), roadAnchor(other)) >= 800));
         selected ||= pools[level].find(road => !used.has(road.n) && round.every(other => distanceMeters(roadAnchor(road), roadAnchor(other)) >= 500));
         selected ||= pools[level].find(road => !used.has(road.n));
@@ -207,6 +218,7 @@
       .addAttribution('Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap contributors</a> · ODbL')
       .addTo(map);
     highlightGroup = L.layerGroup().addTo(map);
+    highlightRenderer = L.svg({ padding: .5 });
     markerGroup = L.layerGroup().addTo(map);
     contextReady = drawContext();
   }
@@ -218,7 +230,8 @@
 
   function spreadOverlappingMarkers(compact) {
     const originalPoints = state.markers.map(marker => map.latLngToContainerPoint(marker.getLatLng()));
-    const points = originalPoints.map(point => L.point(point.x, point.y));
+    const markerOffsets = [[0, -30], [27, -18], [28, 18], [0, 30], [-28, 18]];
+    const points = originalPoints.map((point, slot) => L.point(point.x + markerOffsets[slot][0], point.y + markerOffsets[slot][1]));
     const minimumDistance = compact ? 68 : 60;
     const margin = compact ? 38 : 42;
     const size = map.getSize();
@@ -254,10 +267,23 @@
       const original = state.markers[slot].getLatLng();
       const adjusted = map.containerPointToLatLng(point);
       L.polyline([original, adjusted], {
-        color: "#176b87", weight: 2, opacity: .58, dashArray: "3 5", interactive: false
+        renderer: highlightRenderer, className: "road-connector road-connector-casing", color: "#fff", weight: 7, opacity: .94, interactive: false
+      }).addTo(highlightGroup);
+      L.polyline([original, adjusted], {
+        renderer: highlightRenderer, className: "road-connector road-connector-colour", color: SLOT_STYLES[slot].colour, weight: 3, opacity: .9, dashArray: "4 5", interactive: false
       }).addTo(highlightGroup);
       state.markers[slot].setLatLng(adjusted);
     });
+  }
+
+  function markerStyle(slot) {
+    const style = SLOT_STYLES[slot];
+    return `--slot-colour:${style.colour};--slot-soft:${style.soft}`;
+  }
+
+  function renderMapKey() {
+    $("#map-key").innerHTML = `<span class="map-key-label">Road numbers</span>${SLOT_STYLES.map((style, slot) =>
+      `<span class="map-key-number" style="${markerStyle(slot)}">${slot + 1}</span>`).join("")}`;
   }
 
   function drawRound() {
@@ -273,15 +299,15 @@
       road.g.forEach(line => {
         const points = coordinateLine(line);
         points.forEach(point => bounds.extend(point));
-        L.polyline(points, { color: "#fff", weight: 12, opacity: .95, lineCap: "round", lineJoin: "round", interactive: false }).addTo(highlightGroup);
-        const colour = L.polyline(points, { color: "#268db2", weight: 7, opacity: 1, lineCap: "round", lineJoin: "round", interactive: false }).addTo(highlightGroup);
+        L.polyline(points, { renderer: highlightRenderer, color: "#fff", weight: 15, opacity: .96, lineCap: "round", lineJoin: "round", interactive: false }).addTo(highlightGroup);
+        const colour = L.polyline(points, { renderer: highlightRenderer, className: "road-highlight", color: SLOT_STYLES[slot].colour, weight: 9, opacity: 1, lineCap: "round", lineJoin: "round", interactive: false }).addTo(highlightGroup);
         layers.push(colour);
       });
       state.layers.push(layers);
       const marker = L.marker(longestLinePoint(road), {
         interactive: true,
         keyboard: false,
-        zIndexOffset: 900,
+        zIndexOffset: 900 + slot,
         icon: L.divIcon({ className: "drop-icon", html: targetHtml(slot), iconSize: [46, 46], iconAnchor: [23, 23] })
       }).addTo(markerGroup);
       marker.on("add", () => wireTarget(marker, slot));
@@ -289,8 +315,8 @@
     });
 
     const compact = window.matchMedia("(max-width: 760px)").matches;
-    map.fitBounds(bounds.pad(compact ? .9 : .7), {
-      padding: compact ? [46, 46] : [80, 80],
+    map.fitBounds(bounds.pad(compact ? .35 : .22), {
+      padding: compact ? [50, 50] : [70, 70],
       maxZoom: compact ? 13.75 : 14.25,
       animate: false
     });
@@ -300,9 +326,8 @@
 
   function targetHtml(slot, resultClass = "") {
     const assigned = state?.assignments?.get(slot);
-    const content = assigned ? `<span class="target-answer">${escapeHtml(assigned)}</span>` : `<span>${slot + 1}</span>`;
     const label = assigned ? `Marker ${slot + 1}, assigned ${escapeHtml(assigned)}. Activate to remove or replace.` : `Empty marker ${slot + 1}`;
-    return `<button type="button" class="drop-target${assigned ? " assigned" : ""}${resultClass ? ` ${resultClass}` : ""}" data-slot="${slot}" aria-label="${label}">${content}</button>`;
+    return `<button type="button" class="drop-target${assigned ? " assigned" : ""}${resultClass ? ` ${resultClass}` : ""}" style="${markerStyle(slot)}" data-slot="${slot}" aria-label="${label}"><span class="target-number">${slot + 1}</span>${assigned ? '<span class="target-assigned" aria-hidden="true">✓</span>' : ""}</button>`;
   }
 
   function wireTarget(marker, slot) {
@@ -340,16 +365,21 @@
 
   function renderCards() {
     const container = $("#road-cards");
+    container.classList.remove("revealed-list");
     container.replaceChildren();
-    const assignedNames = new Set(state.assignments.values());
-    for (const name of state.cardOrder.filter(card => !assignedNames.has(card))) {
+    const assignedSlots = new Map([...state.assignments].map(([slot, name]) => [name, slot]));
+    for (const name of state.cardOrder) {
+      const assignedSlot = assignedSlots.get(name);
+      const isAssigned = assignedSlot != null;
       const card = document.createElement("button");
       card.type = "button";
-      card.className = `road-card${state.selectedName === name ? " selected" : ""}`;
+      card.className = `road-card${state.selectedName === name ? " selected" : ""}${isAssigned ? " assigned-card" : ""}`;
       card.draggable = true;
       card.dataset.name = name;
       card.setAttribute("aria-pressed", state.selectedName === name ? "true" : "false");
-      card.innerHTML = `<span class="grip" aria-hidden="true">⠿</span><span class="road-name">${escapeHtml(name)}</span><span class="select-hint">Select</span>`;
+      card.innerHTML = `<span class="grip" aria-hidden="true">⠿</span><span class="road-name">${escapeHtml(name)}</span>${isAssigned
+        ? `<span class="card-slot" style="${markerStyle(assignedSlot)}">Marker ${assignedSlot + 1}</span>`
+        : '<span class="select-hint">Select</span>'}`;
       card.addEventListener("click", () => selectCard(name));
       card.addEventListener("dragstart", event => {
         event.dataTransfer.effectAllowed = "move";
@@ -360,12 +390,6 @@
       card.addEventListener("dragend", () => { card.classList.remove("dragging"); map.dragging.enable(); });
       card.addEventListener("pointerdown", event => startTouchDrag(event, card, name));
       container.append(card);
-    }
-    if (!container.children.length) {
-      const message = document.createElement("p");
-      message.className = "all-placed";
-      message.textContent = "All names placed — you can still tap a marker to change one.";
-      container.append(message);
     }
   }
 
@@ -431,16 +455,16 @@
 
   function updateSubmit() {
     const count = state.assignments.size;
-    $("#assignment-count").textContent = `${count} / 3 placed`;
+    $("#assignment-count").textContent = `${count} / ${STREETS_PER_ROUND} placed`;
     const submit = $("#submit-answers");
-    submit.disabled = count !== 3;
-    submit.textContent = count === 3 ? "Check my answers" : "Place all three names";
+    submit.disabled = count !== STREETS_PER_ROUND;
+    submit.textContent = count === STREETS_PER_ROUND ? "Check my answers" : `Place all ${STREETS_PER_ROUND} names`;
   }
 
   function updateProgress() {
-    $("#round-kicker").textContent = `Round ${state.roundIndex + 1} of 3`;
-    $("#score-display").textContent = `${state.score} / 9`;
-    $("#round-progress").innerHTML = [0, 1, 2].map(index => `<span class="round-dot ${index < state.roundIndex ? "done" : index === state.roundIndex ? "active" : ""}"></span>`).join("");
+    $("#round-kicker").textContent = `Round ${state.roundIndex + 1} of ${ROUND_COUNT}`;
+    $("#score-display").textContent = `${state.score} / ${TOTAL_STREETS}`;
+    $("#round-progress").innerHTML = Array.from({ length: ROUND_COUNT }, (_, index) => `<span class="round-dot ${index < state.roundIndex ? "done" : index === state.roundIndex ? "active" : ""}"></span>`).join("");
   }
 
   function beginRound() {
@@ -453,6 +477,7 @@
     $("#round-result").hidden = true;
     $("#map-hint").hidden = false;
     $("#answer-help").textContent = "Drag each name onto a marker, or select a card and then a marker.";
+    renderMapKey();
     updateProgress();
     renderCards();
     updateSubmit();
@@ -467,38 +492,42 @@
     const correct = result.filter(Boolean).length;
     state.score += correct;
     state.results.push(result);
-    $("#score-display").textContent = `${state.score} / 9`;
+    $("#score-display").textContent = `${state.score} / ${TOTAL_STREETS}`;
     $("#submit-answers").hidden = true;
     $("#map-hint").hidden = true;
-    $("#road-cards").replaceChildren();
+    const roadCards = $("#road-cards");
+    roadCards.classList.add("revealed-list");
+    roadCards.innerHTML = roads.map((road, slot) => `<div class="reveal-answer ${result[slot] ? "correct" : "incorrect"}" style="${markerStyle(slot)}">
+      <span class="reveal-number">${slot + 1}</span><span class="road-name">${escapeHtml(road.n)}</span><span class="reveal-status" aria-label="${result[slot] ? "Correct" : "Incorrect"}">${result[slot] ? "✓" : "×"}</span>
+    </div>`).join("");
 
     roads.forEach((road, slot) => {
       const answer = state.assignments.get(slot);
       const status = result[slot] ? "correct" : "incorrect";
-      state.layers[slot].forEach(layer => layer.setStyle({ color: result[slot] ? "#21865d" : "#c34b50", weight: 8 }));
+      state.layers[slot].forEach(layer => layer.setStyle({ color: SLOT_STYLES[slot].colour, weight: 10 }));
       const label = result[slot] ? road.n : `${road.n}${answer ? ` (not ${answer})` : ""}`;
-      const html = `<button type="button" class="drop-target assigned ${status}" aria-label="Marker ${slot + 1}: ${escapeHtml(label)}"><span class="target-answer">${escapeHtml(road.n)}</span></button>`;
+      const html = `<button type="button" class="drop-target assigned revealed ${status}" style="${markerStyle(slot)}" aria-label="Marker ${slot + 1}: ${escapeHtml(label)}"><span class="target-number">${slot + 1}</span><span class="target-status" aria-hidden="true">${result[slot] ? "✓" : "×"}</span></button>`;
       state.markers[slot].setIcon(L.divIcon({ className: "drop-icon", html, iconSize: [46, 46], iconAnchor: [23, 23] }));
     });
 
     const resultBox = $("#round-result");
-    resultBox.innerHTML = `<strong>${timedOut ? "Time is up" : `${correct} of 3 correct`}</strong><span>${roads.map((road, index) => `${index + 1}. ${escapeHtml(road.n)}`).join(" · ")}</span>`;
+    resultBox.innerHTML = `<strong>${timedOut ? "Time is up" : `${correct} of ${STREETS_PER_ROUND} correct`}</strong>`;
     resultBox.hidden = false;
-    $("#answer-help").textContent = result.every(Boolean) ? "Perfect round! All three streets were matched." : "The correct names are now shown on the map.";
-    announce(`${correct} of 3 correct. The correct street names are now shown.`);
+    $("#answer-help").textContent = result.every(Boolean) ? `Perfect round! All ${STREETS_PER_ROUND} streets were matched.` : "The correct names are now shown on the map.";
+    announce(`${correct} of ${STREETS_PER_ROUND} correct. The correct street names are now shown.`);
 
     if (timedOut) {
-      for (let index = state.roundIndex + 1; index < 3; index += 1) state.results.push([false, false, false]);
+      for (let index = state.roundIndex + 1; index < ROUND_COUNT; index += 1) state.results.push(Array(STREETS_PER_ROUND).fill(false));
       window.setTimeout(finishGame, 1800);
     } else {
       const next = $("#next-round");
       next.hidden = false;
-      next.textContent = state.roundIndex === 2 ? "See final score" : "Next round";
+      next.textContent = state.roundIndex === ROUND_COUNT - 1 ? "See final score" : "Next round";
     }
   }
 
   function nextRound() {
-    if (state.roundIndex === 2) finishGame();
+    if (state.roundIndex === ROUND_COUNT - 1) finishGame();
     else { state.roundIndex += 1; beginRound(); }
   }
 
@@ -589,16 +618,16 @@
     const daily = result.date != null;
     const score = result.score;
     $("#end-kicker").textContent = daily ? "Daily challenge complete" : `${result.difficulty[0].toUpperCase() + result.difficulty.slice(1)} practice complete`;
-    $("#end-title").textContent = score === 9 ? "Perfectly placed!" : score >= 7 ? "Nicely navigated!" : score >= 4 ? "Finding your way!" : "Every street helps!";
-    $("#end-message").textContent = score === 9 ? "Nine out of nine — Stevenage has no secrets from you." : "Come back tomorrow or practise another set of streets.";
+    $("#end-title").textContent = score === TOTAL_STREETS ? "Perfectly placed!" : score >= 12 ? "Nicely navigated!" : score >= 7 ? "Finding your way!" : "Every street helps!";
+    $("#end-message").textContent = score === TOTAL_STREETS ? `${TOTAL_STREETS} out of ${TOTAL_STREETS} — Stevenage has no secrets from you.` : "Come back tomorrow or practise another set of streets.";
     $("#final-score").textContent = score;
-    $("#final-accuracy").textContent = `${Math.round(score / 9 * 100)}%`;
+    $("#final-accuracy").textContent = `${Math.round(score / TOTAL_STREETS * 100)}%`;
     $("#final-time").textContent = formatTime(result.time);
-    $("#final-best").textContent = `${store.best} / 9`;
+    $("#final-best").textContent = `${store.best} / ${TOTAL_STREETS}`;
     $("#final-streak").textContent = store.streak;
     $("#final-streak-box").hidden = !daily;
-    $("#score-ring").style.setProperty("--score-angle", `${score / 9 * 360}deg`);
-    $("#round-summary").innerHTML = result.results.slice(0, 3).map((round, index) => `<div class="summary-round"><small>Round ${index + 1}</small><div class="summary-dots">${round.map(correct => `<span class="${correct ? "correct" : ""}"></span>`).join("")}</div></div>`).join("");
+    $("#score-ring").style.setProperty("--score-angle", `${score / TOTAL_STREETS * 360}deg`);
+    $("#round-summary").innerHTML = result.results.slice(0, ROUND_COUNT).map((round, index) => `<div class="summary-round"><small>Round ${index + 1}</small><div class="summary-dots">${round.map(correct => `<span class="${correct ? "correct" : ""}"></span>`).join("")}</div></div>`).join("");
     $("#copy-status").textContent = "";
     $("#share-results").onclick = () => copyResults(result, store.streak);
     updateHome();
@@ -606,8 +635,8 @@
 
   async function copyResults(result, streak) {
     const title = result.date ? `Daily ${result.date}` : `${result.difficulty[0].toUpperCase() + result.difficulty.slice(1)} practice`;
-    const rows = result.results.slice(0, 3).map(round => round.map(correct => correct ? "🟩" : "🟥").join(""));
-    const text = ["Stevenage Street Challenge", title, `${result.score}/9 · ${formatTime(result.time)}`, ...rows, ...(result.date ? [`🔥 ${streak} day streak`] : []), location.href].join("\n");
+    const rows = result.results.slice(0, ROUND_COUNT).map(round => round.map(correct => correct ? "🟩" : "🟥").join(""));
+    const text = ["Stevenage Street Challenge", title, `${result.score}/${TOTAL_STREETS} · ${formatTime(result.time)}`, ...rows, ...(result.date ? [`🔥 ${streak} day streak`] : []), location.href].join("\n");
     try {
       await navigator.clipboard.writeText(text);
       $("#copy-status").textContent = "Results copied — no answers included.";
@@ -625,15 +654,15 @@
   function updateHome() {
     const store = getStore();
     $("#stat-played").textContent = store.games;
-    $("#stat-average").textContent = store.games ? `${(store.totalScore / store.games).toFixed(1)} / 9` : "—";
-    $("#stat-best").textContent = store.games ? `${store.best} / 9` : "—";
+    $("#stat-average").textContent = store.games ? `${(store.totalScore / store.games).toFixed(1)} / ${TOTAL_STREETS}` : "—";
+    $("#stat-best").textContent = store.games ? `${store.best} / ${TOTAL_STREETS}` : "—";
     $("#stat-streak").textContent = store.streak;
     $("#games-badge").textContent = store.games ? `${store.games} game${store.games === 1 ? "" : "s"} saved` : "No games yet";
     const today = londonDate();
     const completed = store.daily[today];
     const button = $("#play-daily");
     button.querySelector("span").textContent = completed ? "View today’s result" : "Play today’s challenge";
-    button.querySelector("small").textContent = completed ? `${completed.score} / 9 · completed on this device` : "Same map for everyone · 5 minutes";
+    button.querySelector("small").textContent = completed ? `${completed.score} / ${TOTAL_STREETS} · completed on this device` : "Same map for everyone · 5 minutes";
     $("#daily-status").textContent = completed ? `Next challenge in ${formatCountdown(londonMidnightUtc(addCalendarDays(today, 1)) - Date.now())}` : "A fresh daily challenge is waiting.";
   }
 
@@ -667,7 +696,7 @@
       const today = londonDate();
       const saved = getStore().daily[today];
       if (saved) showEnd(saved);
-      else startGame({ mode: "daily", difficulty: "mixed", timerEnabled: true, seed: hashString(`daily:${today}:v1`) });
+      else startGame({ mode: "daily", difficulty: "mixed", timerEnabled: true, seed: hashString(`daily:${today}:v2`) });
     });
     $("#submit-answers").addEventListener("click", () => revealRound(false));
     $("#next-round").addEventListener("click", nextRound);

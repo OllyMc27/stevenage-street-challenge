@@ -33,7 +33,7 @@
         <div class="hero-copy">
           <p class="eyebrow">A map game made for Stevenage</p>
           <h1 id="home-title">How well do you know <em>Stevenage?</em></h1>
-          <p class="hero-intro">Match real road names to their shapes on a label-free map. Three rounds. Nine streets. One hometown challenge.</p>
+          <p class="hero-intro">Match real road names to their shapes on a label-free map. Three rounds. Fifteen streets. One hometown challenge.</p>
           <div class="hero-actions">
             <button id="play-daily" class="button button--primary button--large">
               <span>Play today’s challenge</span>
@@ -100,9 +100,9 @@
           <p class="eyebrow">Quick start</p>
           <h2>Spot it. Match it. Know it.</h2>
           <ol>
-            <li><span>1</span><p><strong>Study the map</strong>Three roads glow blue each round.</p></li>
+            <li><span>1</span><p><strong>Study the map</strong>Five numbered roads use five matching colours.</p></li>
             <li><span>2</span><p><strong>Place the names</strong>Drag, tap or use your keyboard.</p></li>
-            <li><span>3</span><p><strong>Check your score</strong>Green is right. Red shows the answer.</p></li>
+            <li><span>3</span><p><strong>Check your score</strong>Ticks and crosses reveal every answer.</p></li>
           </ol>
         </article>
       </section>
@@ -113,7 +113,7 @@
         <div class="game-title-block"><span id="game-mode">Daily challenge</span><strong id="game-difficulty">Mixed</strong></div>
         <div class="round-progress" id="round-progress" aria-label="Round progress"></div>
         <div class="game-metrics">
-          <div><small>Score</small><strong id="score-display">0 / 9</strong></div>
+          <div><small>Score</small><strong id="score-display">0 / 15</strong></div>
           <div id="timer-box"><small>Time</small><strong id="timer-display">05:00</strong></div>
         </div>
         <div class="game-tools">
@@ -131,21 +131,21 @@
 
       <div class="game-layout">
         <div class="map-wrap">
-          <div id="map" aria-label="Interactive map of Stevenage. Three roads are highlighted without names."></div>
+          <div id="map" aria-label="Interactive map of Stevenage. Five colour-coded, numbered roads are highlighted without names."></div>
           <div class="map-hint" id="map-hint"><span aria-hidden="true">↕</span> Drag a street name to a numbered marker</div>
-          <div class="map-key" aria-hidden="true"><span></span> Road to match</div>
+          <div class="map-key" id="map-key" aria-label="Road number colours"></div>
           <div id="round-result" class="round-result" hidden></div>
         </div>
 
         <aside class="answer-panel" aria-labelledby="round-title">
           <div class="answer-heading">
             <div><p class="eyebrow" id="round-kicker">Round 1 of 3</p><h2 id="round-title">Match the streets</h2></div>
-            <span class="assignment-count" id="assignment-count">0 / 3 placed</span>
+            <span class="assignment-count" id="assignment-count">0 / 5 placed</span>
           </div>
           <p class="answer-help" id="answer-help">Drag each name onto a marker, or select a card and then a marker.</p>
           <div id="road-cards" class="road-cards" aria-label="Street names"></div>
           <div class="answer-spacer"></div>
-          <button id="submit-answers" class="button button--primary button--wide" disabled>Place all three names</button>
+          <button id="submit-answers" class="button button--primary button--wide" disabled>Place all five names</button>
           <button id="next-round" class="button button--primary button--wide" hidden>Next round</button>
         </aside>
       </div>
@@ -158,11 +158,11 @@
         <p class="eyebrow" id="end-kicker">Challenge complete</p>
         <h1 id="end-title">Nicely navigated!</h1>
         <p id="end-message">You know your way around Stevenage.</p>
-        <div class="score-ring" id="score-ring"><div><strong id="final-score">0</strong><span>out of 9</span></div></div>
+        <div class="score-ring" id="score-ring"><div><strong id="final-score">0</strong><span>out of 15</span></div></div>
         <div class="end-stats">
           <div><strong id="final-accuracy">0%</strong><span>Accuracy</span></div>
           <div><strong id="final-time">0:00</strong><span>Time</span></div>
-          <div><strong id="final-best">0 / 9</strong><span>Personal best</span></div>
+          <div><strong id="final-best">0 / 15</strong><span>Personal best</span></div>
           <div id="final-streak-box"><strong id="final-streak">0</strong><span>Day streak</span></div>
         </div>
         <div class="round-summary" id="round-summary" aria-label="Results by round"></div>
@@ -185,8 +185,8 @@
     <form method="dialog"><button class="dialog-close icon-button" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></form>
     <p class="eyebrow">How to play</p><h2>Find each street by its shape</h2>
     <div class="dialog-content">
-      <p>Each game has three rounds. In every round, three real Stevenage roads are highlighted in blue without labels.</p>
-      <ol><li>Drag a street-name card onto the numbered marker beside the road you think it matches.</li><li>You can also tap a card, then tap a marker. Keyboard users can select both with Enter or Space.</li><li>Change an answer at any time before submitting. Tap an assigned marker to remove its answer.</li><li>Submit all three to reveal the correct names. Each correct match earns one point.</li></ol>
+      <p>Each game has three rounds. In every round, five real Stevenage roads are highlighted with matching number-and-colour markers, without revealing their names.</p>
+      <ol><li>Match each coloured road to the marker with the same number and colour.</li><li>Drag a street-name card onto the marker you think it matches, or tap a card and then a marker.</li><li>Assigned cards stay visible and show their marker number. Change an answer at any time before submitting.</li><li>Submit all five to reveal the correct names. Each correct match earns one point.</li></ol>
       <p>Pan and zoom the map whenever you need more context. Daily challenges have a five-minute limit; practice games can be untimed.</p>
     </div>
   </dialog>

@@ -25,6 +25,9 @@ assert.match(html, /<title>Stevenage Street Challenge<\/title>/);
 assert.match(html, /OpenStreetMap contributors/);
 assert.match(html, /Europe\/London|today’s challenge/i);
 assert.match(app, /timeZone:\s*"Europe\/London"/);
+assert.match(app, /STREETS_PER_ROUND\s*=\s*5/);
+assert.match(app, /TOTAL_STREETS\s*=\s*ROUND_COUNT\s*\*\s*STREETS_PER_ROUND/);
+assert.match(html, /Fifteen streets/);
 assert.match(app, /navigator\.clipboard/);
 assert.match(app, /requestFullscreen/);
 assert.doesNotMatch(css, /@import\s+url\(https?:/i, "Styles must not load remote resources");
@@ -54,7 +57,7 @@ for (const road of data.roads) {
   assert.ok(Array.isArray(road.g) && road.g.length > 0);
   assert.ok(road.g.every(line => line.length >= 2 && line.every(point => point.length === 2 && point.every(Number.isFinite))));
 }
-for (const [difficulty, count] of Object.entries(counts)) assert.ok(count >= 9, `${difficulty} needs at least nine roads`);
+for (const [difficulty, count] of Object.entries(counts)) assert.ok(count >= 15, `${difficulty} needs at least fifteen roads`);
 for (const knownRoad of ["Six Hills Way", "Fairlands Way", "Gunnels Wood Road", "Broadhall Way"]) {
   assert.ok(names.has(knownRoad), `${knownRoad} is missing from the current map extract`);
 }

@@ -1,8 +1,8 @@
 # Stevenage Street Challenge
 
 Stevenage Street Challenge is a free, static geography game built around real
-street geometry in Stevenage, Hertfordshire. Players match three street names
-to three highlighted roads in each of three rounds.
+street geometry in Stevenage, Hertfordshire. Players match five street names
+to five colour-coded, numbered roads in each of three rounds.
 
 ## Features
 
